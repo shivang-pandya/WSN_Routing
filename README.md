@@ -161,10 +161,5 @@ A 7-node undirected weighted graph:
 
 ---
 
-## 📄 License
-
-This project is developed as part of the **Soft Computing (SC)** course at **Nirma University, Semester 6**.
-
----
 
 > Built with 🐜 pheromones and 🧬 evolution
