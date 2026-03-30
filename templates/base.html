@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dynamic Routing Simulation for Wireless Sensor Networks using Ant Colony Optimization and Genetic Algorithms">
+    <title>{% block title %}WSN Routing Simulation{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50:  '#eef7ff',
+                            100: '#d9edff',
+                            200: '#bce0ff',
+                            300: '#8ecdff',
+                            400: '#59b0ff',
+                            500: '#338dff',
+                            600: '#1b6df5',
+                            700: '#1457e1',
+                            800: '#1746b6',
+                            900: '#193e8f',
+                        },
+                        accent: {
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans min-h-screen antialiased">
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 inset-x-0 z-50 backdrop-blur-xl bg-gray-950/70 border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2 group">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center text-sm font-bold group-hover:scale-110 transition-transform">W</div>
+                <span class="text-lg font-bold bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">WSN Simulator</span>
+            </a>
+            <div class="flex items-center gap-1">
+                <a href="/" class="nav-link px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all {% if request.path == '/' %}text-white bg-white/10{% endif %}">Home</a>
+                <a href="/aco" class="nav-link px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all {% if request.path == '/aco' %}text-white bg-white/10{% endif %}">ACO</a>
+                <a href="/ga" class="nav-link px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all {% if request.path == '/ga' %}text-white bg-white/10{% endif %}">Genetic</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-20 pb-12">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-6 text-center text-xs text-gray-600">
+        WSN Dynamic Routing Simulation &middot; ACO &amp; Genetic Algorithm
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

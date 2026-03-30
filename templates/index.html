@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}WSN Routing Simulation – Home{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-6">
+
+    <!-- Hero -->
+    <section class="text-center py-16 fade-up">
+        <h1 class="text-5xl md:text-6xl font-extrabold leading-tight">
+            <span class="gradient-text">Dynamic Routing</span><br>
+            <span class="text-gray-300">for Wireless Sensor Networks</span>
+        </h1>
+        <p class="mt-5 text-gray-400 max-w-2xl mx-auto text-lg leading-relaxed">
+            Explore how <strong class="text-brand-400">Ant Colony Optimization</strong> and
+            <strong class="text-accent-400">Genetic Algorithms</strong> discover optimal routes
+            through a sensor network – visualised step-by-step.
+        </p>
+    </section>
+
+    <!-- Network Graph -->
+    <section class="flex justify-center fade-up fade-up-delay-1">
+        <div class="glass-card p-6 w-full max-w-2xl">
+            <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-4">Network Topology</h2>
+            <svg id="home-graph" viewBox="0 0 650 430" class="w-full">
+                <!-- Edges -->
+                {% for e in edges %}
+                <g class="home-edge">
+                    <line x1="{{ node_pos[e.source][0] }}" y1="{{ node_pos[e.source][1] }}"
+                        x2="{{ node_pos[e.target][0] }}" y2="{{ node_pos[e.target][1] }}" stroke="rgba(255,255,255,.12)"
+                        stroke-width="2" />
+                    <text x="{{ (node_pos[e.source][0] + node_pos[e.target][0]) / 2 }}"
+                        y="{{ (node_pos[e.source][1] + node_pos[e.target][1]) / 2 - 8 }}" fill="rgba(255,255,255,.3)"
+                        font-size="12" text-anchor="middle">{{ e.weight }}</text>
+                </g>
+                {% endfor %}
+                <!-- Nodes -->
+                {% for n in nodes %}
+                <g class="graph-node" transform="translate({{ node_pos[n][0] }}, {{ node_pos[n][1] }})">
+                    <circle r="22" fill="url(#nodeGrad)" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+                    <text text-anchor="middle" dy="5" fill="white" font-size="14" font-weight="600">{{ n }}</text>
+                </g>
+                {% endfor %}
+                <defs>
+                    <radialGradient id="nodeGrad">
+                        <stop offset="0%" stop-color="#334155" />
+                        <stop offset="100%" stop-color="#1e293b" />
+                    </radialGradient>
+                </defs>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Algorithm Cards -->
+    <section class="grid md:grid-cols-2 gap-6 mt-12 fade-up fade-up-delay-2">
+        <!-- ACO Card -->
+        <a href="/aco" class="glass-card p-8 block group">
+            <div class="flex items-center gap-3 mb-4">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-lg">
+                    🐜</div>
+                <h3 class="text-xl font-bold text-white group-hover:text-brand-400 transition-colors">Ant Colony
+                    Optimization</h3>
+            </div>
+            <p class="text-gray-400 text-sm leading-relaxed mb-6">
+                Simulates a colony of ants depositing <em>pheromone</em> on edges as they traverse the network.
+                Over iterations, shorter paths accumulate more pheromone, causing the colony to converge on the optimal
+                route.
+            </p>
+            <ul class="text-xs text-gray-500 space-y-1">
+                <li>• Pheromone evaporation &amp; reinforcement</li>
+                <li>• Probabilistic next-hop selection</li>
+                <li>• Convergence visualisation per iteration</li>
+            </ul>
+            <div
+                class="mt-6 text-sm font-semibold text-brand-400 flex items-center gap-1 group-hover:gap-2 transition-all">
+                Run Simulation <span>→</span>
+            </div>
+        </a>
+
+        <!-- GA Card -->
+        <a href="/ga" class="glass-card p-8 block group">
+            <div class="flex items-center gap-3 mb-4">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center text-lg">
+                    🧬</div>
+                <h3 class="text-xl font-bold text-white group-hover:text-accent-400 transition-colors">Genetic Algorithm
+                </h3>
+            </div>
+            <p class="text-gray-400 text-sm leading-relaxed mb-6">
+                Evolves a population of candidate routes using <em>selection</em>, <em>crossover</em>, and
+                <em>mutation</em>.
+                Fitter (shorter-cost) routes survive across generations until the population converges.
+            </p>
+            <ul class="text-xs text-gray-500 space-y-1">
+                <li>• Tournament selection with elitism</li>
+                <li>• Common-node crossover operator</li>
+                <li>• Sub-path mutation &amp; fitness tracking</li>
+            </ul>
+            <div
+                class="mt-6 text-sm font-semibold text-accent-400 flex items-center gap-1 group-hover:gap-2 transition-all">
+                Run Simulation <span>→</span>
+            </div>
+        </a>
+    </section>
+
+    <!-- Algorithm comparison -->
+    <section class="mt-16 fade-up fade-up-delay-3 max-w-4xl mx-auto">
+        <h2 class="text-2xl font-bold text-center mb-8 gradient-text">Algorithm Comparison</h2>
+        <div class="overflow-x-auto glass-card">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-white/5">
+                        <th class="px-6 py-4 text-left text-gray-400 font-medium">Feature</th>
+                        <th class="px-6 py-4 text-left text-brand-400 font-medium">ACO</th>
+                        <th class="px-6 py-4 text-left text-accent-400 font-medium">GA</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    <tr class="iter-row">
+                        <td class="px-6 py-3 text-gray-400">Inspiration</td>
+                        <td class="px-6 py-3">Ant foraging behaviour</td>
+                        <td class="px-6 py-3">Natural evolution</td>
+                    </tr>
+                    <tr class="iter-row">
+                        <td class="px-6 py-3 text-gray-400">Mechanism</td>
+                        <td class="px-6 py-3">Pheromone trails</td>
+                        <td class="px-6 py-3">Selection, crossover, mutation</td>
+                    </tr>
+                    <tr class="iter-row">
+                        <td class="px-6 py-3 text-gray-400">Exploration</td>
+                        <td class="px-6 py-3">Probabilistic path choice</td>
+                        <td class="px-6 py-3">Mutation &amp; random initialisation</td>
+                    </tr>
+                    <tr class="iter-row">
+                        <td class="px-6 py-3 text-gray-400">Convergence</td>
+                        <td class="px-6 py-3">Pheromone accumulation</td>
+                        <td class="px-6 py-3">Fitness-based survival</td>
+                    </tr>
+                    <tr class="iter-row">
+                        <td class="px-6 py-3 text-gray-400">Best for WSN</td>
+                        <td class="px-6 py-3">Dynamic, adaptive routing</td>
+                        <td class="px-6 py-3">Global optimisation of routes</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

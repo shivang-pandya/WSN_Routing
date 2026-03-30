@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}ACO Simulation – WSN Routing{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-6">
+
+    <!-- Header -->
+    <section class="mb-8 fade-up">
+        <div class="flex items-center gap-3 mb-2">
+            <div
+                class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-lg">
+                🐜</div>
+            <h1 class="text-3xl font-extrabold text-white">Ant Colony Optimization</h1>
+        </div>
+        <p class="text-gray-400 max-w-2xl text-sm">
+            Ants explore the network, depositing pheromone on edges. Shorter paths get reinforced — watch the colony
+            converge.
+        </p>
+    </section>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+
+        <!-- Left: Controls + Info -->
+        <div class="lg:col-span-2 space-y-6 fade-up fade-up-delay-1">
+            <!-- Controls Card -->
+            <div class="glass-card p-6">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-4">Parameters</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Source</label>
+                        <select id="aco-src"
+                            class="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            {% for n in nodes %}<option value="{{ n }}" {% if n=='A' %}selected{% endif %}>{{ n }}
+                            </option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Destination</label>
+                        <select id="aco-dst"
+                            class="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            {% for n in nodes %}<option value="{{ n }}" {% if n=='G' %}selected{% endif %}>{{ n }}
+                            </option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button id="aco-run"
+                    class="btn-glow mt-5 w-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-semibold py-2.5 rounded-xl transition-all text-sm">
+                    ▶ Run Simulation
+                </button>
+            </div>
+
+            <!-- How it works -->
+            <div class="glass-card p-6">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">How ACO Works</h2>
+                <ol class="text-xs text-gray-400 space-y-2 list-decimal list-inside">
+                    <li><strong class="text-gray-300">Initialise</strong> – Place pheromone τ=1 on every edge.</li>
+                    <li><strong class="text-gray-300">Construct paths</strong> – Each ant picks the next node
+                        probabilistically: P(j) ∝ τ<sup>α</sup> · η<sup>β</sup> where η = 1/distance.</li>
+                    <li><strong class="text-gray-300">Evaporate</strong> – All pheromones decay: τ ← (1−ρ)·τ.</li>
+                    <li><strong class="text-gray-300">Deposit</strong> – Ants on valid paths add Δτ = Q/cost to each
+                        edge traversed.</li>
+                    <li><strong class="text-gray-300">Repeat</strong> – Shorter paths accumulate more pheromone, biasing
+                        future ants.</li>
+                </ol>
+            </div>
+
+            <!-- Results summary (filled by JS) -->
+            <div id="aco-result" class="glass-card p-6 hidden">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">Result</h2>
+                <div id="aco-summary" class="text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Right: Graph + Iteration log -->
+        <div class="lg:col-span-3 space-y-6 fade-up fade-up-delay-2">
+            <!-- Graph -->
+            <div class="glass-card p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500">Network Graph</h2>
+                    <div id="aco-iter-badge" class="text-xs text-brand-400 font-mono hidden">Iteration: <span
+                            id="aco-iter-num">0</span></div>
+                </div>
+                <!-- Progress bar -->
+                <div id="aco-progress-wrap" class="w-full h-1.5 rounded-full bg-gray-800 mb-4 hidden">
+                    <div id="aco-progress" class="h-full rounded-full progress-fill" style="width:0%"></div>
+                </div>
+                <svg id="aco-graph" viewBox="0 0 650 430" class="w-full">
+                    <!-- Edges -->
+                    {% for e in edges %}
+                    <line class="aco-edge" data-edge="{{ e.source }}-{{ e.target }}" x1="{{ node_pos[e.source][0] }}"
+                        y1="{{ node_pos[e.source][1] }}" x2="{{ node_pos[e.target][0] }}"
+                        y2="{{ node_pos[e.target][1] }}" stroke="rgba(255,255,255,.12)" stroke-width="2"
+                        stroke-linecap="round" />
+                    {% endfor %}
+                    {% for e in edges %}
+                    <text class="aco-weight" data-edge="{{ e.source }}-{{ e.target }}"
+                        x="{{ (node_pos[e.source][0] + node_pos[e.target][0]) / 2 }}"
+                        y="{{ (node_pos[e.source][1] + node_pos[e.target][1]) / 2 - 8 }}" fill="rgba(255,255,255,.25)"
+                        font-size="11" text-anchor="middle">{{ e.weight }}</text>
+                    {% endfor %}
+                    <!-- Best-path overlay (drawn by JS) -->
+                    <g id="aco-best-overlay"></g>
+                    <!-- Nodes -->
+                    {% for n in nodes %}
+                    <g class="aco-node" data-node="{{ n }}"
+                        transform="translate({{ node_pos[n][0] }}, {{ node_pos[n][1] }})">
+                        <circle r="22" fill="#1e293b" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+                        <text text-anchor="middle" dy="5" fill="white" font-size="14" font-weight="600">{{ n }}</text>
+                    </g>
+                    {% endfor %}
+                </svg>
+            </div>
+
+            <!-- Iteration log table -->
+            <div id="aco-log-wrap" class="glass-card p-6 hidden">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">Iteration Log</h2>
+                <div class="max-h-72 overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="sticky top-0 bg-gray-900/90 backdrop-blur">
+                            <tr class="border-b border-white/5">
+                                <th class="px-3 py-2 text-left text-gray-500">#</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Paths Found</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Best Path</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Best Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aco-log-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const NODE_POS = {{ node_pos | tojson }};
+    const EDGES_DATA = {{ edges | tojson }};
+
+    document.getElementById('aco-run').addEventListener('click', async () => {
+        const src = document.getElementById('aco-src').value;
+        const dst = document.getElementById('aco-dst').value;
+        const btn = document.getElementById('aco-run');
+        btn.disabled = true;
+        btn.textContent = '⏳ Running…';
+
+        const res = await fetch('/api/aco', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source: src, destination: dst })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = '▶ Run Simulation';
+
+        animateACO(data);
+    });
+
+    function animateACO(data) {
+        const iters = data.iterations;
+        const total = iters.length;
+        const logBody = document.getElementById('aco-log-body');
+        const progressWrap = document.getElementById('aco-progress-wrap');
+        const progress = document.getElementById('aco-progress');
+        const iterBadge = document.getElementById('aco-iter-badge');
+        const iterNum = document.getElementById('aco-iter-num');
+        const resultCard = document.getElementById('aco-result');
+        const logWrap = document.getElementById('aco-log-wrap');
+
+        logBody.innerHTML = '';
+        progressWrap.classList.remove('hidden');
+        iterBadge.classList.remove('hidden');
+        logWrap.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+
+        resetEdges();
+
+        let idx = 0;
+        const timer = setInterval(() => {
+            if (idx >= total) {
+                clearInterval(timer);
+                showACOResult(data);
+                return;
+            }
+            const it = iters[idx];
+            iterNum.textContent = it.iteration;
+            progress.style.width = ((idx + 1) / total * 100) + '%';
+
+            // Update edges based on pheromone
+            updateEdgePheromone(it.pheromone);
+
+            // Highlight best path
+            highlightBestPath(it.best_path);
+
+            // Add log row
+            const tr = document.createElement('tr');
+            tr.className = 'iter-row';
+            const pathsStr = it.paths.map(p => p.path.join('→') + ' (' + p.cost + ')').join('<br>');
+            tr.innerHTML = `
+            <td class="px-3 py-2 text-gray-400">${it.iteration}</td>
+            <td class="px-3 py-2 text-gray-300">${pathsStr || '—'}</td>
+            <td class="px-3 py-2 font-mono text-brand-400">${it.best_path.join(' → ')}</td>
+            <td class="px-3 py-2 text-green-400 font-semibold">${it.best_cost ?? '—'}</td>
+        `;
+            logBody.appendChild(tr);
+            logBody.parentElement.scrollTop = logBody.parentElement.scrollHeight;
+
+            idx++;
+        }, 900);
+    }
+
+    function resetEdges() {
+        document.querySelectorAll('.aco-edge').forEach(el => {
+            el.setAttribute('stroke', 'rgba(255,255,255,.12)');
+            el.setAttribute('stroke-width', '2');
+            el.classList.remove('edge-flow');
+        });
+        document.getElementById('aco-best-overlay').innerHTML = '';
+        document.querySelectorAll('.aco-node circle').forEach(c => {
+            c.setAttribute('fill', '#1e293b');
+            c.setAttribute('stroke', 'rgba(255,255,255,.15)');
+        });
+    }
+
+    function updateEdgePheromone(phero) {
+        // Find max pheromone for normalisation
+        let maxP = 1;
+        for (const key in phero) {
+            if (phero[key] > maxP) maxP = phero[key];
+        }
+
+        document.querySelectorAll('.aco-edge').forEach(el => {
+            const edgeKey = el.dataset.edge;
+            const [u, v] = edgeKey.split('-');
+            const val = phero[`${u}-${v}`] || phero[`${v}-${u}`] || 0;
+            const norm = Math.min(val / maxP, 1);
+            const width = 2 + norm * 6;
+            const alpha = 0.15 + norm * 0.85;
+            el.setAttribute('stroke', `rgba(51,141,255,${alpha})`);
+            el.setAttribute('stroke-width', width);
+        });
+    }
+
+    function highlightBestPath(path) {
+        const overlay = document.getElementById('aco-best-overlay');
+        overlay.innerHTML = '';
+        if (!path || path.length < 2) return;
+
+        for (let i = 0; i < path.length - 1; i++) {
+            const a = NODE_POS[path[i]];
+            const b = NODE_POS[path[i + 1]];
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', a[0]); line.setAttribute('y1', a[1]);
+            line.setAttribute('x2', b[0]); line.setAttribute('y2', b[1]);
+            line.setAttribute('stroke', '#22c55e');
+            line.setAttribute('stroke-width', '3.5');
+            line.setAttribute('stroke-linecap', 'round');
+            line.classList.add('edge-flow');
+            overlay.appendChild(line);
+        }
+
+        // Highlight nodes on best path
+        document.querySelectorAll('.aco-node').forEach(g => {
+            const n = g.dataset.node;
+            const circle = g.querySelector('circle');
+            if (path.includes(n)) {
+                circle.setAttribute('fill', '#064e3b');
+                circle.setAttribute('stroke', '#22c55e');
+            } else {
+                circle.setAttribute('fill', '#1e293b');
+                circle.setAttribute('stroke', 'rgba(255,255,255,.15)');
+            }
+        });
+    }
+
+    function showACOResult(data) {
+        const card = document.getElementById('aco-result');
+        card.classList.remove('hidden');
+        document.getElementById('aco-summary').innerHTML = `
+        <p class="mb-2">🏁 <strong class="text-white">Best Route:</strong>
+            <span class="text-brand-400 font-mono">${data.best_path ? data.best_path.join(' → ') : 'None'}</span>
+        </p>
+        <p class="mb-2">📏 <strong class="text-white">Total Cost:</strong>
+            <span class="text-green-400 font-semibold">${data.best_cost ?? '—'}</span>
+        </p>
+        <p class="text-gray-500 text-xs mt-3">
+            Ants: ${data.params.num_ants} · Iterations: ${data.params.iterations} ·
+            α=${data.params.alpha} · β=${data.params.beta} · ρ=${data.params.evaporation}
+        </p>
+    `;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+/* ── Global resets & utilities ────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Glow pulse for active nodes */
+@keyframes pulse-glow {
+    0%, 100% { filter: drop-shadow(0 0 6px rgba(59,130,246,.5)); }
+    50%      { filter: drop-shadow(0 0 18px rgba(59,130,246,.9)); }
+}
+.pulse-glow { animation: pulse-glow 1.6s ease-in-out infinite; }
+
+/* Edge highlight animation */
+@keyframes edge-flow {
+    0%   { stroke-dashoffset: 40; }
+    100% { stroke-dashoffset: 0; }
+}
+.edge-flow {
+    stroke-dasharray: 10 6;
+    animation: edge-flow .8s linear infinite;
+}
+
+/* Card glass */
+.glass-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.06);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 1rem;
+    transition: transform .25s, box-shadow .25s, border-color .25s;
+}
+.glass-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px -12px rgba(99,102,241,.25);
+    border-color: rgba(255,255,255,.12);
+}
+
+/* Gradient text helper */
+.gradient-text {
+    background: linear-gradient(135deg, #338dff 0%, #8b5cf6 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* SVG graph node */
+.graph-node {
+    cursor: pointer;
+    transition: transform .2s;
+}
+.graph-node:hover { transform: scale(1.12); }
+
+/* Iteration / Generation table rows */
+.iter-row {
+    transition: background .2s;
+}
+.iter-row:hover {
+    background: rgba(255,255,255,.04);
+}
+.iter-row.active {
+    background: rgba(59,130,246,.12);
+    border-left: 3px solid #338dff;
+}
+
+/* Scroll bar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 3px; }
+
+/* Fade-in animation */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+    animation: fadeUp .6s ease-out forwards;
+}
+.fade-up-delay-1 { animation-delay: .1s; opacity: 0; }
+.fade-up-delay-2 { animation-delay: .2s; opacity: 0; }
+.fade-up-delay-3 { animation-delay: .3s; opacity: 0; }
+
+/* Best path badge */
+.best-badge {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    font-size: .65rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: white;
+    font-weight: 600;
+    letter-spacing: .03em;
+}
+
+/* Button glow */
+.btn-glow {
+    position: relative;
+    overflow: hidden;
+}
+.btn-glow::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, #338dff, #8b5cf6);
+    z-index: -1;
+    opacity: 0;
+    transition: opacity .3s;
+}
+.btn-glow:hover::after { opacity: .5; }
+
+/* Progress bar */
+.progress-fill {
+    transition: width .4s ease;
+    background: linear-gradient(90deg, #338dff, #8b5cf6);
+}
+
+/* Pheromone edge coloring is controlled inline via JS */

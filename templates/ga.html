@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Genetic Algorithm Simulation – WSN Routing{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-6">
+
+    <!-- Header -->
+    <section class="mb-8 fade-up">
+        <div class="flex items-center gap-3 mb-2">
+            <div
+                class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center text-lg">
+                🧬</div>
+            <h1 class="text-3xl font-extrabold text-white">Genetic Algorithm</h1>
+        </div>
+        <p class="text-gray-400 max-w-2xl text-sm">
+            Evolve a population of routes through selection, crossover &amp; mutation — the fittest routes survive.
+        </p>
+    </section>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+
+        <!-- Left: Controls + Info -->
+        <div class="lg:col-span-2 space-y-6 fade-up fade-up-delay-1">
+            <!-- Controls -->
+            <div class="glass-card p-6">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-4">Parameters</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Source</label>
+                        <select id="ga-src"
+                            class="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-accent-500 outline-none">
+                            {% for n in nodes %}<option value="{{ n }}" {% if n=='A' %}selected{% endif %}>{{ n }}
+                            </option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Destination</label>
+                        <select id="ga-dst"
+                            class="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-accent-500 outline-none">
+                            {% for n in nodes %}<option value="{{ n }}" {% if n=='G' %}selected{% endif %}>{{ n }}
+                            </option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button id="ga-run"
+                    class="btn-glow mt-5 w-full bg-gradient-to-r from-accent-600 to-accent-500 hover:from-accent-500 hover:to-accent-400 text-white font-semibold py-2.5 rounded-xl transition-all text-sm">
+                    ▶ Run Simulation
+                </button>
+            </div>
+
+            <!-- How it works -->
+            <div class="glass-card p-6">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">How GA Works</h2>
+                <ol class="text-xs text-gray-400 space-y-2 list-decimal list-inside">
+                    <li><strong class="text-gray-300">Initialise</strong> – Generate random valid paths (chromosomes).
+                    </li>
+                    <li><strong class="text-gray-300">Evaluate</strong> – Compute fitness = 1 / path_cost for each
+                        chromosome.</li>
+                    <li><strong class="text-gray-300">Select</strong> – Tournament selection picks the fittest parents.
+                        Top elites survive automatically.</li>
+                    <li><strong class="text-gray-300">Crossover</strong> – Parents swap segments at a common
+                        intermediate node.</li>
+                    <li><strong class="text-gray-300">Mutate</strong> – Randomly re-route a sub-segment of the path.
+                    </li>
+                    <li><strong class="text-gray-300">Repeat</strong> – New generation replaces the old; best cost ↓
+                        over time.</li>
+                </ol>
+            </div>
+
+            <!-- Result -->
+            <div id="ga-result" class="glass-card p-6 hidden">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">Result</h2>
+                <div id="ga-summary" class="text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Right: Graph + Generation log -->
+        <div class="lg:col-span-3 space-y-6 fade-up fade-up-delay-2">
+            <!-- Graph -->
+            <div class="glass-card p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500">Network Graph</h2>
+                    <div id="ga-gen-badge" class="text-xs text-accent-400 font-mono hidden">Generation: <span
+                            id="ga-gen-num">0</span></div>
+                </div>
+                <div id="ga-progress-wrap" class="w-full h-1.5 rounded-full bg-gray-800 mb-4 hidden">
+                    <div id="ga-progress" class="h-full rounded-full"
+                        style="width:0%; background:linear-gradient(90deg,#8b5cf6,#ec4899)"></div>
+                </div>
+                <svg id="ga-graph" viewBox="0 0 650 430" class="w-full">
+                    <!-- Edges -->
+                    {% for e in edges %}
+                    <line class="ga-edge" data-edge="{{ e.source }}-{{ e.target }}" x1="{{ node_pos[e.source][0] }}"
+                        y1="{{ node_pos[e.source][1] }}" x2="{{ node_pos[e.target][0] }}"
+                        y2="{{ node_pos[e.target][1] }}" stroke="rgba(255,255,255,.12)" stroke-width="2"
+                        stroke-linecap="round" />
+                    {% endfor %}
+                    {% for e in edges %}
+                    <text class="ga-weight" x="{{ (node_pos[e.source][0] + node_pos[e.target][0]) / 2 }}"
+                        y="{{ (node_pos[e.source][1] + node_pos[e.target][1]) / 2 - 8 }}" fill="rgba(255,255,255,.25)"
+                        font-size="11" text-anchor="middle">{{ e.weight }}</text>
+                    {% endfor %}
+                    <g id="ga-best-overlay"></g>
+                    <!-- All population paths (faint) -->
+                    <g id="ga-pop-overlay"></g>
+                    {% for n in nodes %}
+                    <g class="ga-node" data-node="{{ n }}"
+                        transform="translate({{ node_pos[n][0] }}, {{ node_pos[n][1] }})">
+                        <circle r="22" fill="#1e293b" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+                        <text text-anchor="middle" dy="5" fill="white" font-size="14" font-weight="600">{{ n }}</text>
+                    </g>
+                    {% endfor %}
+                </svg>
+            </div>
+
+            <!-- Generation log -->
+            <div id="ga-log-wrap" class="glass-card p-6 hidden">
+                <h2 class="text-sm font-semibold uppercase tracking-widest text-gray-500 mb-3">Generation Log</h2>
+                <div class="max-h-80 overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="sticky top-0 bg-gray-900/90 backdrop-blur">
+                            <tr class="border-b border-white/5">
+                                <th class="px-3 py-2 text-left text-gray-500">Gen</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Population (path → cost)</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Best Path</th>
+                                <th class="px-3 py-2 text-left text-gray-500">Best Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ga-log-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const NODE_POS = {{ node_pos | tojson }};
+    const EDGES_DATA = {{ edges | tojson }};
+
+    const POP_COLORS = [
+        'rgba(239,68,68,.25)',
+        'rgba(251,146,60,.25)',
+        'rgba(250,204,21,.25)',
+        'rgba(74,222,128,.25)',
+        'rgba(56,189,248,.25)',
+        'rgba(167,139,250,.25)',
+        'rgba(244,114,182,.25)',
+        'rgba(148,163,184,.25)',
+    ];
+
+    document.getElementById('ga-run').addEventListener('click', async () => {
+        const src = document.getElementById('ga-src').value;
+        const dst = document.getElementById('ga-dst').value;
+        const btn = document.getElementById('ga-run');
+        btn.disabled = true; btn.textContent = '⏳ Running…';
+
+        const res = await fetch('/api/ga', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source: src, destination: dst })
+        });
+        const data = await res.json();
+        btn.disabled = false; btn.textContent = '▶ Run Simulation';
+
+        if (data.error) { alert(data.error); return; }
+        animateGA(data);
+    });
+
+    function animateGA(data) {
+        const gens = data.generations;
+        const total = gens.length;
+        const logBody = document.getElementById('ga-log-body');
+        const progressWrap = document.getElementById('ga-progress-wrap');
+        const progress = document.getElementById('ga-progress');
+        const genBadge = document.getElementById('ga-gen-badge');
+        const genNum = document.getElementById('ga-gen-num');
+        const resultCard = document.getElementById('ga-result');
+        const logWrap = document.getElementById('ga-log-wrap');
+
+        logBody.innerHTML = '';
+        progressWrap.classList.remove('hidden');
+        genBadge.classList.remove('hidden');
+        logWrap.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+        resetGA();
+
+        let idx = 0;
+        const timer = setInterval(() => {
+            if (idx >= total) { clearInterval(timer); showGAResult(data); return; }
+            const gen = gens[idx];
+            genNum.textContent = gen.generation;
+            progress.style.width = ((idx + 1) / total * 100) + '%';
+
+            drawPopulation(gen.population);
+            highlightGABest(gen.best_path);
+
+            // Log row
+            const tr = document.createElement('tr');
+            tr.className = 'iter-row';
+            const popStr = gen.population.map((p, i) =>
+                `<span style="color:${POP_COLORS[i % POP_COLORS.length].replace('.25', '1')}">${p.path.join('→')}</span> <span class="text-gray-600">(${p.cost})</span>`
+            ).join('<br>');
+            tr.innerHTML = `
+            <td class="px-3 py-2 text-gray-400">${gen.generation}</td>
+            <td class="px-3 py-2 text-gray-300">${popStr}</td>
+            <td class="px-3 py-2 font-mono text-accent-400">${gen.best_path.join(' → ')}</td>
+            <td class="px-3 py-2 text-green-400 font-semibold">${gen.best_cost ?? '—'}</td>
+        `;
+            logBody.appendChild(tr);
+            logBody.parentElement.scrollTop = logBody.parentElement.scrollHeight;
+
+            idx++;
+        }, 1000);
+    }
+
+    function resetGA() {
+        document.querySelectorAll('.ga-edge').forEach(el => {
+            el.setAttribute('stroke', 'rgba(255,255,255,.12)');
+            el.setAttribute('stroke-width', '2');
+        });
+        document.getElementById('ga-best-overlay').innerHTML = '';
+        document.getElementById('ga-pop-overlay').innerHTML = '';
+        document.querySelectorAll('.ga-node circle').forEach(c => {
+            c.setAttribute('fill', '#1e293b');
+            c.setAttribute('stroke', 'rgba(255,255,255,.15)');
+        });
+    }
+
+    function drawPopulation(pop) {
+        const overlay = document.getElementById('ga-pop-overlay');
+        overlay.innerHTML = '';
+        pop.forEach((individual, ci) => {
+            const path = individual.path;
+            const color = POP_COLORS[ci % POP_COLORS.length];
+            for (let i = 0; i < path.length - 1; i++) {
+                const a = NODE_POS[path[i]];
+                const b = NODE_POS[path[i + 1]];
+                if (!a || !b) continue;
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', a[0]); line.setAttribute('y1', a[1]);
+                line.setAttribute('x2', b[0]); line.setAttribute('y2', b[1]);
+                line.setAttribute('stroke', color);
+                line.setAttribute('stroke-width', '3');
+                line.setAttribute('stroke-linecap', 'round');
+                overlay.appendChild(line);
+            }
+        });
+    }
+
+    function highlightGABest(path) {
+        const overlay = document.getElementById('ga-best-overlay');
+        overlay.innerHTML = '';
+        if (!path || path.length < 2) return;
+
+        for (let i = 0; i < path.length - 1; i++) {
+            const a = NODE_POS[path[i]];
+            const b = NODE_POS[path[i + 1]];
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', a[0]); line.setAttribute('y1', a[1]);
+            line.setAttribute('x2', b[0]); line.setAttribute('y2', b[1]);
+            line.setAttribute('stroke', '#22c55e');
+            line.setAttribute('stroke-width', '3.5');
+            line.setAttribute('stroke-linecap', 'round');
+            line.classList.add('edge-flow');
+            overlay.appendChild(line);
+        }
+
+        document.querySelectorAll('.ga-node').forEach(g => {
+            const n = g.dataset.node;
+            const circle = g.querySelector('circle');
+            if (path.includes(n)) {
+                circle.setAttribute('fill', '#064e3b');
+                circle.setAttribute('stroke', '#22c55e');
+            } else {
+                circle.setAttribute('fill', '#1e293b');
+                circle.setAttribute('stroke', 'rgba(255,255,255,.15)');
+            }
+        });
+    }
+
+    function showGAResult(data) {
+        const card = document.getElementById('ga-result');
+        card.classList.remove('hidden');
+        document.getElementById('ga-summary').innerHTML = `
+        <p class="mb-2">🏁 <strong class="text-white">Best Route:</strong>
+            <span class="text-accent-400 font-mono">${data.best_path ? data.best_path.join(' → ') : 'None'}</span>
+        </p>
+        <p class="mb-2">📏 <strong class="text-white">Total Cost:</strong>
+            <span class="text-green-400 font-semibold">${data.best_cost ?? '—'}</span>
+        </p>
+        <p class="text-gray-500 text-xs mt-3">
+            Population: ${data.params.pop_size} · Generations: ${data.params.generations} ·
+            Mutation: ${data.params.mutation_rate} · Elites: ${data.params.elite_count}
+        </p>
+    `;
+    }
+</script>
+{% endblock %}
